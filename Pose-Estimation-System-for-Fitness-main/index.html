@@ -1,0 +1,2573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FitForm AI - Just Do It Right</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.11.0"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection@2.1.0"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=Roboto:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --nike-black: #000000;
+            --nike-white: #ffffff;
+            --nike-orange: #ff6900;
+            --nike-red: #e60012;
+            --nike-gray: #707072;
+            --nike-light-gray: #f5f5f5;
+            --nike-dark-gray: #111111;
+            --success-green: #00d084;
+            --warning-yellow: #ffc72c;
+            --error-red: #ff3333;
+            --primary-gradient: linear-gradient(135deg, #ff6900 0%, #e60012 100%);
+            --success-gradient: linear-gradient(135deg, #00d084 0%, #00a86b 100%);
+            --dark-gradient: linear-gradient(135deg, #000000 0%, #111111 100%);
+            --transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            --shadow-intense: 0 20px 40px rgba(0, 0, 0, 0.3);
+            --shadow-soft: 0 8px 32px rgba(0, 0, 0, 0.12);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background: var(--nike-black);
+            color: var(--nike-white);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Dynamic background pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(255, 105, 0, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(230, 0, 18, 0.1) 0%, transparent 50%),
+                linear-gradient(45deg, transparent 48%, rgba(255, 255, 255, 0.02) 49%, rgba(255, 255, 255, 0.02) 51%, transparent 52%);
+            background-size: 100% 100%, 100% 100%, 40px 40px;
+            z-index: -1;
+            animation: backgroundShift 20s ease-in-out infinite;
+        }
+
+        @keyframes backgroundShift {
+            0%, 100% { transform: translateX(0) translateY(0); }
+            25% { transform: translateX(-10px) translateY(-5px); }
+            50% { transform: translateX(5px) translateY(-10px); }
+            75% { transform: translateX(-5px) translateY(5px); }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .brand-logo {
+            font-family: 'Oswald', sans-serif;
+            font-size: 4rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .brand-logo::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100px;
+            height: 4px;
+            background: var(--primary-gradient);
+            border-radius: 2px;
+        }
+
+        .tagline {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 300;
+            color: var(--nike-gray);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+
+        .motivational-text {
+            font-size: 1.1rem;
+            color: var(--nike-white);
+            font-weight: 500;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 420px;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .video-section {
+            background: var(--nike-dark-gray);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: var(--shadow-intense);
+            border: 2px solid rgba(255, 105, 0, 0.2);
+        }
+
+        .section-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--nike-white);
+        }
+
+        .section-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--primary-gradient);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .video-container {
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            border: 3px solid transparent;
+            background-clip: padding-box;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .video-container::before {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            padding: 3px;
+            background: var(--primary-gradient);
+            border-radius: 12px;
+            mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            mask-composite: exclude;
+            z-index: -1;
+            animation: borderPulse 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes borderPulse {
+            from { opacity: 0.6; }
+            to { opacity: 1; }
+        }
+
+        #video {
+            width: 100%;
+            height: auto;
+            display: block;
+            transform: scaleX(-1);
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
+        }
+
+        .pose-feedback {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            text-align: center;
+            z-index: 10;
+            transition: var(--transition);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .pose-feedback.correct {
+            background: linear-gradient(135deg, rgba(0, 208, 132, 0.95) 0%, rgba(0, 168, 107, 0.95) 100%);
+            color: var(--nike-white);
+            box-shadow: 0 0 30px rgba(0, 208, 132, 0.5);
+            animation: successPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes successPulse {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.05); }
+        }
+
+        .pose-feedback.incorrect {
+            background: linear-gradient(135deg, rgba(255, 51, 51, 0.95) 0%, rgba(230, 0, 18, 0.95) 100%);
+            color: var(--nike-white);
+            box-shadow: 0 0 30px rgba(255, 51, 51, 0.5);
+            animation: errorShake 0.5s ease-in-out;
+        }
+
+        @keyframes errorShake {
+            0%, 100% { transform: translateX(-50%); }
+            25% { transform: translateX(-45%); }
+            75% { transform: translateX(-55%); }
+        }
+
+        .pose-feedback.neutral {
+            background: rgba(17, 17, 17, 0.9);
+            color: var(--nike-white);
+            border-color: rgba(255, 105, 0, 0.5);
+        }
+
+        .hand-indicators {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 10;
+        }
+
+        .hand-indicator {
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: rgba(17, 17, 17, 0.8);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: var(--nike-white);
+            transition: var(--transition);
+        }
+
+        .hand-indicator.detected {
+            background: var(--success-gradient);
+            border-color: var(--success-green);
+            box-shadow: 0 0 20px rgba(0, 208, 132, 0.4);
+            transform: scale(1.05);
+        }
+
+        .reference-video-container {
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: var(--shadow-soft);
+            margin-bottom: 25px;
+        }
+
+        .control-panel {
+            background: var(--nike-dark-gray);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: var(--shadow-intense);
+            border: 2px solid rgba(255, 105, 0, 0.2);
+        }
+
+        .exercise-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .exercise-btn {
+            padding: 18px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: var(--nike-white);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .exercise-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: var(--primary-gradient);
+            transition: var(--transition);
+            z-index: -1;
+        }
+
+        .exercise-btn:hover {
+            border-color: var(--nike-orange);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .exercise-btn:hover::before {
+            left: 0;
+        }
+
+        .exercise-btn.active {
+            background: var(--primary-gradient);
+            border-color: var(--nike-orange);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-soft);
+        }
+
+        .exercise-icon {
+            font-size: 2rem;
+            margin-bottom: 5px;
+        }
+
+        .exercise-name {
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .coming-soon-btn {
+            grid-column: 1 / -1;
+            padding: 20px;
+            background: linear-gradient(135deg, rgba(112, 112, 114, 0.2) 0%, rgba(17, 17, 17, 0.2) 100%);
+            border: 2px dashed rgba(112, 112, 114, 0.5);
+            border-radius: 12px;
+            text-align: center;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--nike-gray);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .coming-soon-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            animation: shimmer 3s ease-in-out infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .stats-panel {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .stats-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            color: var(--nike-white);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stats-container.hidden {
+            display: none;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 400;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--nike-gray);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-value {
+            font-family: 'Oswald', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .control-btn {
+            padding: 18px 24px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .control-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            transition: var(--transition);
+            transform: translate(-50%, -50%);
+        }
+
+        .control-btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        #startBtn {
+            background: var(--success-gradient);
+            color: var(--nike-white);
+            box-shadow: 0 8px 25px rgba(0, 208, 132, 0.3);
+        }
+
+        #startBtn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(0, 208, 132, 0.4);
+        }
+
+        #stopBtn {
+            background: linear-gradient(135deg, var(--error-red) 0%, #cc0000 100%);
+            color: var(--nike-white);
+            box-shadow: 0 8px 25px rgba(255, 51, 51, 0.3);
+        }
+
+        #stopBtn:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(255, 51, 51, 0.4);
+        }
+
+        button:disabled {
+            background: var(--nike-gray) !important;
+            cursor: not-allowed;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+
+        .status {
+            text-align: center;
+            padding: 20px 30px;
+            border-radius: 12px;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 500;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 25px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status.loading {
+            background: linear-gradient(135deg, rgba(255, 199, 44, 0.2) 0%, rgba(255, 105, 0, 0.2) 100%);
+            color: var(--warning-yellow);
+            border-color: var(--warning-yellow);
+            animation: loadingPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes loadingPulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.02); opacity: 1; }
+        }
+
+        .status.ready {
+            background: linear-gradient(135deg, rgba(0, 208, 132, 0.2) 0%, rgba(0, 168, 107, 0.2) 100%);
+            color: var(--success-green);
+            border-color: var(--success-green);
+            box-shadow: 0 0 30px rgba(0, 208, 132, 0.2);
+        }
+
+        .status.error {
+            background: linear-gradient(135deg, rgba(255, 51, 51, 0.2) 0%, rgba(230, 0, 18, 0.2) 100%);
+            color: var(--error-red);
+            border-color: var(--error-red);
+            animation: errorShake 0.5s ease-in-out;
+        }
+
+        .feedback-details {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .feedback-title {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+            color: var(--nike-white);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .reps-display {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .feedback-item {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: var(--transition);
+            border-left: 4px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feedback-item:hover {
+            transform: translateX(5px);
+        }
+
+        .feedback-item.good {
+            background: linear-gradient(135deg, rgba(0, 208, 132, 0.1) 0%, rgba(0, 168, 107, 0.1) 100%);
+            color: var(--success-green);
+            border-left-color: var(--success-green);
+        }
+
+        .feedback-item.bad {
+            background: linear-gradient(135deg, rgba(255, 51, 51, 0.1) 0%, rgba(230, 0, 18, 0.1) 100%);
+            color: var(--error-red);
+            border-left-color: var(--error-red);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--primary-gradient);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(135deg, #e60012 0%, #ff6900 100%);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .control-panel {
+                order: -1;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+            
+            .brand-logo {
+                font-size: 3rem;
+            }
+            
+            .tagline {
+                font-size: 1.4rem;
+            }
+            
+            .exercise-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .main-grid {
+                gap: 20px;
+            }
+        }
+
+        /* Loading animation */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--nike-orange);
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Motivational quotes */
+        .motivation-banner {
+            background: var(--primary-gradient);
+            padding: 15px 30px;
+            border-radius: 25px;
+            text-align: center;
+            margin-bottom: 30px;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            box-shadow: var(--shadow-soft);
+        }
+        /* ====== REFERENCE VIDEO FALLBACK ====== */
+        .video-fallback {
+            width: 100%;
+            height: 400px;
+            position: relative;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #000;
+        }
+        .fallback-thumb {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            opacity: 0.45;
+        }
+        .fallback-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 18px;
+            background: linear-gradient(
+                to bottom,
+                rgba(0, 0, 0, 0.25) 0%,
+                rgba(0, 0, 0, 0.72) 100%
+            );
+        }
+        .fallback-cues {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .cue-item {
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 8px 12px;
+            font-size: 0.8rem;
+            color: var(--nike-white);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            line-height: 1.3;
+        }
+        .cue-item i { color: var(--success-green); flex-shrink: 0; font-size: 0.75rem; }
+        .fallback-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+        .play-video-btn {
+            padding: 11px 26px;
+            background: var(--primary-gradient);
+            color: var(--nike-white);
+            border: none;
+            border-radius: 25px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 18px rgba(255, 105, 0, 0.35);
+        }
+        .play-video-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(255, 105, 0, 0.45);
+        }
+        .watch-yt-btn {
+            padding: 11px 20px;
+            background: rgba(0, 0, 0, 0.5);
+            color: var(--nike-white);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 25px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            text-decoration: none;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(4px);
+        }
+        .watch-yt-btn:hover {
+            border-color: var(--nike-white);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        /* ====== BURPEE FSM PROGRESS BAR ====== */
+        .burpee-progress-container {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+        .burpee-stage-label {
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            margin-bottom: 12px;
+            color: var(--nike-orange);
+        }
+        .burpee-steps {
+            display: flex;
+            justify-content: space-between;
+            gap: 5px;
+        }
+        .burpee-step {
+            flex: 1;
+            text-align: center;
+            padding: 9px 3px 7px;
+            border-radius: 7px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.6rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--nike-gray);
+            transition: var(--transition);
+            line-height: 1.4;
+        }
+        .burpee-step .step-icon { font-size: 1rem; display: block; margin-bottom: 3px; }
+        .burpee-step.active {
+            background: var(--primary-gradient);
+            border-color: var(--nike-orange);
+            color: var(--nike-white);
+            box-shadow: 0 0 14px rgba(255, 105, 0, 0.35);
+            transform: translateY(-2px);
+        }
+        .burpee-step.done {
+            background: rgba(0, 208, 132, 0.12);
+            border-color: var(--success-green);
+            color: var(--success-green);
+        }
+
+        /* ====== PLANK QUALITY INDICATOR ====== */
+        .plank-q-good    { color: var(--success-green);  font-family: 'Oswald', sans-serif; font-size: 1.2rem; font-weight: 700; }
+        .plank-q-sagging { color: var(--warning-yellow); font-family: 'Oswald', sans-serif; font-size: 1.2rem; font-weight: 700; }
+        .plank-q-broken  { color: var(--error-red);      font-family: 'Oswald', sans-serif; font-size: 1.2rem; font-weight: 700; }
+
+        /* ====== SESSION PERSISTENCE UI ====== */
+        .pb-badge {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, rgba(255, 105, 0, 0.15) 0%, rgba(230, 0, 18, 0.15) 100%);
+            border: 1px solid rgba(255, 105, 0, 0.4);
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--nike-orange);
+        }
+        .pb-badge.visible { display: flex; }
+        .pb-badge strong { color: var(--nike-white); margin: 0 2px; }
+
+        .history-section {
+            background: var(--nike-dark-gray);
+            border-radius: 12px;
+            border: 2px solid rgba(255, 105, 0, 0.2);
+            overflow: hidden;
+            margin-top: 30px;
+            box-shadow: var(--shadow-intense);
+        }
+
+        .history-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 25px;
+            cursor: pointer;
+            user-select: none;
+            transition: var(--transition);
+        }
+        .history-header:hover { background: rgba(255, 105, 0, 0.05); }
+
+        .history-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .history-chevron {
+            transition: transform 0.3s ease;
+            color: var(--nike-orange);
+            font-size: 1rem;
+        }
+        .history-chevron.open { transform: rotate(180deg); }
+
+        .history-body {
+            display: none;
+            padding: 0 25px 25px;
+        }
+        .history-body.open { display: block; }
+
+        .history-controls {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 16px;
+        }
+
+        .clear-history-btn {
+            padding: 8px 18px;
+            background: transparent;
+            border: 1px solid rgba(255, 51, 51, 0.5);
+            border-radius: 20px;
+            color: var(--error-red);
+            font-family: 'Oswald', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .clear-history-btn:hover {
+            background: rgba(255, 51, 51, 0.1);
+            border-color: var(--error-red);
+        }
+
+        .history-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 12px;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 16px 18px;
+            transition: var(--transition);
+        }
+        .history-item:hover {
+            border-color: rgba(255, 105, 0, 0.3);
+            background: rgba(255, 105, 0, 0.04);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .history-exercise-name {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--nike-white);
+        }
+
+        .history-timestamp {
+            font-size: 0.72rem;
+            color: var(--nike-gray);
+            white-space: nowrap;
+        }
+
+        .history-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .history-stat-label {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--nike-gray);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        .history-stat-value {
+            font-family: 'Oswald', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: var(--primary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 30px;
+            color: var(--nike-gray);
+            font-family: 'Oswald', sans-serif;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            line-height: 2;
+        }
+
+        .history-pb-tag {
+            display: inline-block;
+            padding: 2px 7px;
+            background: var(--primary-gradient);
+            border-radius: 10px;
+            font-size: 0.62rem;
+            font-family: 'Oswald', sans-serif;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--nike-white);
+            margin-left: 6px;
+            vertical-align: middle;
+            -webkit-text-fill-color: var(--nike-white);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="brand-logo">FitForm AI</div>
+            <div class="tagline">Just Do It Right</div>
+            <div class="motivational-text">Perfect your form. Maximize your gains. Unleash your potential.</div>
+        </div>
+
+        <div class="motivation-banner">
+            <i class="fas fa-fire"></i> Train Hard. Form Perfect. Results Guaranteed.
+        </div>
+        
+        <div class="main-grid">
+            <div class="video-section">
+                <div class="section-title">
+                    <div class="section-icon">
+                        <i class="fas fa-play"></i>
+                    </div>
+                    <span>Master The Movement</span>
+                </div>
+                <div class="reference-video-container">
+                    <!-- Fallback panel: always shown first; iframe injected on "Watch Tutorial" click -->
+                    <div id="videoFallback" class="video-fallback">
+                        <img id="fallbackThumb" class="fallback-thumb" src="" alt="Exercise tutorial thumbnail">
+                        <div class="fallback-overlay">
+                            <div id="fallbackCues" class="fallback-cues"></div>
+                            <div class="fallback-actions">
+                                <button class="play-video-btn" onclick="playReferenceVideo()">
+                                    <i class="fas fa-play-circle"></i> Watch Tutorial
+                                </button>
+                                <a id="watchYtLink" class="watch-yt-btn" href="#" target="_blank" rel="noopener noreferrer">
+                                    <i class="fas fa-external-link-alt"></i> Open in YouTube
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- iframe is hidden until user clicks "Watch Tutorial" -->
+                    <iframe id="referenceVideo"
+                            width="100%"
+                            height="400"
+                            frameborder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen
+                            style="display:none;">
+                    </iframe>
+                </div>
+
+                <div class="section-title">
+                    <div class="section-icon">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <span>Live Form Analysis</span>
+                </div>
+                <div class="video-container">
+                    <video id="video" autoplay playsinline muted></video>
+                    <canvas id="canvas"></canvas>
+                    <div id="poseFeedback" class="pose-feedback neutral" style="display: none;">
+                        <i class="fas fa-user"></i> Get Ready
+                    </div>
+                    <div class="hand-indicators">
+                        <div id="leftHandIndicator" class="hand-indicator">
+                            <i class="fas fa-hand-paper"></i> Left Hand
+                        </div>
+                        <div id="rightHandIndicator" class="hand-indicator">
+                            <i class="fas fa-hand-paper"></i> Right Hand
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="section-title">
+                    <div class="section-icon">
+                        <i class="fas fa-dumbbell"></i>
+                    </div>
+                    <span>Choose Your Challenge</span>
+                </div>
+                
+                <div class="exercise-grid">
+                    <button class="exercise-btn active" data-exercise="squat">
+                        <div class="exercise-icon"><i class="fas fa-arrow-down"></i></div>
+                        <div class="exercise-name">Squat</div>
+                    </button>
+                    <button class="exercise-btn" data-exercise="lunge">
+                        <div class="exercise-icon"><i class="fas fa-walking"></i></div>
+                        <div class="exercise-name">Lunge</div>
+                    </button>
+                    <button class="exercise-btn" data-exercise="pushup">
+                        <div class="exercise-icon"><i class="fas fa-hands"></i></div>
+                        <div class="exercise-name">Push-up</div>
+                    </button>
+                    <button class="exercise-btn" data-exercise="plank">
+                        <div class="exercise-icon"><i class="fas fa-minus"></i></div>
+                        <div class="exercise-name">Plank</div>
+                    </button>
+                    <button class="exercise-btn" data-exercise="bicep">
+                        <div class="exercise-icon"><i class="fas fa-dumbbell"></i></div>
+                        <div class="exercise-name">Bicep Curl</div>
+                    </button>
+                    <button class="exercise-btn" data-exercise="burpee">
+                        <div class="exercise-icon"><i class="fas fa-running"></i></div>
+                        <div class="exercise-name">Burpees</div>
+                    </button>
+                    <button class="exercise-btn" data-exercise="pullup">
+                        <div class="exercise-icon"><i class="fas fa-arrow-up"></i></div>
+                        <div class="exercise-name">Pull-ups</div>
+                    </button>
+                    
+                    <div class="coming-soon-btn">
+                        <i class="fas fa-rocket"></i> More Exercises Coming Soon
+                    </div>
+                </div>
+
+                <div id="pbBadge" class="pb-badge"></div>
+
+                <div class="stats-container" id="generalStatsPanel">
+                    <div class="stats-panel">
+                        <div class="stats-title" id="statsPanelTitle">
+                            <span><i class="fas fa-chart-line"></i> Squat Performance</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-repeat"></i> Total Reps</span>
+                            <span class="stat-value" id="totalReps">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-check-circle"></i> Perfect Form</span>
+                            <span class="stat-value" id="correctFrames">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-times-circle"></i> Form Breaks</span>
+                            <span class="stat-value" id="incorrectFrames">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-percentage"></i> Accuracy</span>
+                            <span class="stat-value" id="accuracy">0%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-container hidden" id="bicepStatsPanel">
+                    <div class="stats-panel">
+                        <div class="stats-title">
+                            <span><i class="fas fa-dumbbell"></i> Bicep Performance</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-hand-point-left"></i> Left Arm</span>
+                            <span class="stat-value" id="leftArmReps">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-hand-point-right"></i> Right Arm</span>
+                            <span class="stat-value" id="rightArmReps">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-check-circle"></i> Perfect Form</span>
+                            <span class="stat-value" id="bicepCorrectFrames">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-times-circle"></i> Form Breaks</span>
+                            <span class="stat-value" id="bicepIncorrectFrames">0</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-percentage"></i> Accuracy</span>
+                            <span class="stat-value" id="bicepAccuracy">0%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="stats-container hidden" id="plankStatsPanel">
+                    <div class="stats-panel">
+                        <div class="stats-title">
+                            <span><i class="fas fa-minus"></i> Plank Hold</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-clock"></i> Hold Time</span>
+                            <span class="stat-value" id="plankHoldTime">0s</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-trophy"></i> Longest Hold</span>
+                            <span class="stat-value" id="plankLongestHoldDisplay">0s</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label"><i class="fas fa-signal"></i> Form Quality</span>
+                            <span id="plankQualityDisplay">&#8212;</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="controls">
+                    <button id="startBtn" class="control-btn">
+                        <i class="fas fa-play"></i> Start Training
+                    </button>
+                    <button id="stopBtn" class="control-btn" disabled>
+                        <i class="fas fa-stop"></i> End Session
+                    </button>
+                </div>
+
+                <div class="feedback-details" id="feedbackDetails">
+                    <div class="feedback-title">
+                        <span><i class="fas fa-comments"></i> Form Coach</span>
+                        <span id="exerciseRepsDisplay" class="reps-display"></span>
+                    </div>
+                    <div id="feedbackList"></div>
+                </div>
+
+                <div id="burpeeProgress" class="burpee-progress-container" style="display:none;">
+                    <div class="burpee-stage-label" id="burpeeStageLabel">STANDING</div>
+                    <div class="burpee-steps">
+                        <div class="burpee-step active" id="bstep-0">
+                            <span class="step-icon">&#8597;</span>Stand
+                        </div>
+                        <div class="burpee-step" id="bstep-1">
+                            <span class="step-icon">&#8595;</span>Squat
+                        </div>
+                        <div class="burpee-step" id="bstep-2">
+                            <span class="step-icon">&#8212;</span>Plank
+                        </div>
+                        <div class="burpee-step" id="bstep-3">
+                            <span class="step-icon">&#8595;</span>PU&nbsp;Down
+                        </div>
+                        <div class="burpee-step" id="bstep-4">
+                            <span class="step-icon">&#8593;</span>PU&nbsp;Up
+                        </div>
+                        <div class="burpee-step" id="bstep-5">
+                            <span class="step-icon">&#128640;</span>Jump
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="status" class="status">
+            <i class="fas fa-rocket"></i> Ready to crush your workout? Hit "Start Training"
+        </div>
+
+        <div class="history-section">
+            <div class="history-header" onclick="toggleHistoryPanel()">
+                <div class="history-header-left">
+                    <div class="section-icon"><i class="fas fa-history"></i></div>
+                    <span>Session History</span>
+                </div>
+                <i class="fas fa-chevron-down history-chevron" id="historyChevron"></i>
+            </div>
+            <div class="history-body" id="historyBody">
+                <div class="history-controls">
+                    <button class="clear-history-btn" onclick="clearHistory()">
+                        <i class="fas fa-trash-alt"></i> Clear History
+                    </button>
+                </div>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const video = document.getElementById('video');
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const statusDiv = document.getElementById('status');
+        const poseFeedback = document.getElementById('poseFeedback');
+        const feedbackList = document.getElementById('feedbackList');
+        const exerciseRepsDisplay = document.getElementById('exerciseRepsDisplay');
+        
+        // --- GENERAL STATS ELEMENTS (Squat/Pushup/Burpee/Pullup) ---
+        const generalStatsPanel = document.getElementById('generalStatsPanel'); 
+        const statsPanelTitle = document.getElementById('statsPanelTitle');
+        const totalRepsDiv = document.getElementById('totalReps');
+        const correctFramesDiv = document.getElementById('correctFrames');
+        const incorrectFramesDiv = document.getElementById('incorrectFrames');
+        const accuracyDiv = document.getElementById('accuracy');
+
+        // --- BICEP CURL STATS ELEMENTS ---
+        const bicepStatsPanel = document.getElementById('bicepStatsPanel'); 
+        const leftArmRepsDiv = document.getElementById('leftArmReps');
+        const rightArmRepsDiv = document.getElementById('rightArmReps');
+        const bicepCorrectFramesDiv = document.getElementById('bicepCorrectFrames'); 
+        const bicepIncorrectFramesDiv = document.getElementById('bicepIncorrectFrames'); 
+        const bicepAccuracyDiv = document.getElementById('bicepAccuracy'); 
+        
+        const referenceVideo = document.getElementById('referenceVideo');
+        const leftHandIndicator = document.getElementById('leftHandIndicator');
+        const rightHandIndicator = document.getElementById('rightHandIndicator');
+
+        let poseDetector;
+        let stream;
+        let isRunning = false;
+        let selectedExercise = 'squat';
+        let correctFrames = 0; // Global form correct frames counter
+        let incorrectFrames = 0; // Global form incorrect frames counter
+        let currentPoseState = 'neutral';
+        
+        // Motivational messages
+        const motivationalMessages = {
+            correct: [
+                "PERFECT FORM! 🔥",
+                "CRUSHING IT! 💪",
+                "BEAST MODE! ⚡",
+                "FLAWLESS! 🏆",
+                "UNSTOPPABLE! 🚀"
+            ],
+            incorrect: [
+                "ADJUST & DOMINATE! 💥",
+                "FORM CHECK! 🎯",
+                "REFOCUS! ⚡",
+                "DIAL IT IN! 🔧",
+                "PERFECT IT! 💪"
+            ]
+        };
+
+        function getRandomMessage(type) {
+            const messages = motivationalMessages[type];
+            return messages[Math.floor(Math.random() * messages.length)];
+        }
+        
+        // --- REPETITION COUNTER CLASS (Equivalent to your Python LegCounter/FullBodyCounter) ---
+        class RepCounter {
+            constructor(bufferSize = 5) {
+                this.counter = 0;
+                this.stage = 'up'; 
+                this.angleBuffer = [];
+                this.bufferSize = bufferSize;
+            }
+
+            // angle: current angle; up_threshold: angle for straight/up position; down_threshold: angle for peak-bend/down position
+            update(angle, up_threshold = 160, down_threshold = 90) {
+                this.angleBuffer.push(angle);
+                if (this.angleBuffer.length > this.bufferSize) {
+                    this.angleBuffer.shift();
+                }
+                // Use a simple mean for smoothing
+                const smoothAngle = this.angleBuffer.reduce((a, b) => a + b, 0) / this.angleBuffer.length;
+
+                if (smoothAngle > up_threshold) {
+                    this.stage = "up";
+                }
+                if (smoothAngle < down_threshold && this.stage === 'up') {
+                    this.stage = "down";
+                    this.counter++; // Rep complete!
+                }
+
+                return { smoothAngle, stage: this.stage, count: this.counter };
+            }
+
+            reset() {
+                this.counter = 0;
+                this.stage = 'up';
+                this.angleBuffer = [];
+            }
+        }
+        
+        // --- EXERCISE COUNTER INITIALIZATION ---
+        let squatCounter = new RepCounter(); 
+        let pushupCounter = new RepCounter();
+        // --- BURPEE FSM STATE (replaces burpeeCounter) ---
+        const BURPEE_STAGES   = ['STANDING', 'SQUAT_DOWN', 'PLANK', 'PUSH_UP_DOWN', 'PUSH_UP_UP', 'JUMP_UP'];
+        let burpeeStage       = 'STANDING';
+        let burpeeRepCount    = 0;
+        let burpeeHipBaseline = null;  // normalised hip Y captured while STANDING
+        let burpeePushUpUpTs  = null;  // performance.now() when PUSH_UP_UP was entered
+        let burpeePushUpHipY  = null;  // hip Y when PUSH_UP_UP was entered (plank-ish level)
+        let pullupCounter = new RepCounter();
+        let bicepLeftCounter = new RepCounter(5); 
+        let bicepRightCounter = new RepCounter(5);
+        let lungeLeftCounter = new RepCounter();
+        let lungeRightCounter = new RepCounter();
+
+        // --- PLANK HOLD TIMER STATE ---
+        let plankState          = 'idle';  // 'idle' | 'holding' | 'paused'
+        let plankSegmentStart   = null;    // performance.now() when current segment started
+        let plankAccumMs        = 0;       // ms accumulated from completed hold segments
+        let plankElapsedSeconds = 0;       // live total hold seconds (updated each frame)
+        let plankQuality        = 'idle';  // 'good' | 'sagging' | 'broken'
+
+        // YouTube video IDs — only the ID, not the full URL.
+        // Thumbnail is always fetchable at img.youtube.com/vi/<ID>/hqdefault.jpg
+        // even when a channel disables iframe embedding.
+        const referenceVideoIds = {
+            squat:  'ultWZbUMPL8',   // keep existing
+            lunge:  'QOVaHwm-Q6U',   // keep existing
+            pushup: 'IODxDxX7oi4',   // keep existing
+            plank:  'ASdvN_XEl_c',   // plank tutorial
+            bicep:  'ykJmrZ5v0Oo',   // keep existing
+            burpee: 'auBLPXO8Fww',   // CrossFit official burpee tutorial
+            pullup: 'vw5Xmu5CIew',   // Buff Dudes pull-up form tutorial
+        };
+
+        // Per-exercise form cues shown in the fallback panel
+        const exerciseCues = {
+            squat:  ['Feet shoulder-width apart',   'Knees track over toes',         'Chest up, back straight',   'Hit parallel depth'],
+            lunge:  ['Step forward, drop back knee', 'Front shin stays vertical',     'Torso upright, core tight', '90\u00b0 bend on both knees'],
+            pushup: ['Hands shoulder-width apart',   'Body straight head to heel',    'Lower chest to floor',      'Full arm extension at top'],
+            plank:  ['Forearms flat on floor',       'No sag or pike \u2014 stay flat', 'Hips level, core braced', 'Breathe steadily throughout'],
+            bicep:  ['Elbows pinned at sides',       'Curl to full contraction',      'Slow controlled lowering',  'Full dead-hang at bottom'],
+            burpee: ['Drop hands, jump feet back',   'Strict push-up in plank',       'Jump feet to hands',        'Leap and clap overhead'],
+            pullup: ['Grip slightly wider than shoulders', 'Pull elbows down to hips', 'Chin clears the bar',      'Full dead-hang at bottom'],
+        };
+
+        // Shows the fallback panel (thumbnail + cues + buttons) for the given exercise.
+        // Resets any previously injected iframe.
+        function loadReferenceVideo(exercise) {
+            const videoId  = referenceVideoIds[exercise] || referenceVideoIds['squat'];
+            const iframe   = document.getElementById('referenceVideo');
+            const fallback = document.getElementById('videoFallback');
+            const thumb    = document.getElementById('fallbackThumb');
+            const cuesEl   = document.getElementById('fallbackCues');
+            const ytLink   = document.getElementById('watchYtLink');
+
+            // Always reset to fallback-first on exercise switch
+            if (iframe)   { iframe.src = ''; iframe.style.display = 'none'; }
+            if (fallback) fallback.style.display = '';
+
+            // Thumbnail from YouTube CDN — public regardless of embed permissions
+            if (thumb) {
+                thumb.src = 'https://img.youtube.com/vi/' + videoId + '/hqdefault.jpg';
+                thumb.alt = exercise.charAt(0).toUpperCase() + exercise.slice(1) + ' tutorial';
+            }
+
+            // Form cues
+            const cues = exerciseCues[exercise] || [];
+            if (cuesEl) {
+                cuesEl.innerHTML = cues
+                    .map(function(c) {
+                        return '<div class="cue-item"><i class="fas fa-check-circle"></i> ' + c + '</div>';
+                    })
+                    .join('');
+            }
+
+            // Direct YouTube link — works even when embedding is disabled
+            if (ytLink) ytLink.href = 'https://www.youtube.com/watch?v=' + videoId;
+        }
+
+        // Injects the iframe (with autoplay) and hides the fallback panel.
+        // Called only on explicit user click — avoids auto-loading broken embeds.
+        function playReferenceVideo() {
+            const videoId  = referenceVideoIds[selectedExercise] || referenceVideoIds['squat'];
+            const iframe   = document.getElementById('referenceVideo');
+            const fallback = document.getElementById('videoFallback');
+            if (iframe) {
+                iframe.src = 'https://www.youtube.com/embed/' + videoId + '?autoplay=1';
+                iframe.style.display = 'block';
+            }
+            if (fallback) fallback.style.display = 'none';
+        }
+        
+        // Toggle visibility of the stats panels
+        function toggleStatsPanel(exercise) {
+            generalStatsPanel.classList.add('hidden');
+            bicepStatsPanel.classList.add('hidden');
+            document.getElementById('plankStatsPanel').classList.add('hidden');
+            const _bpb = document.getElementById('burpeeProgress');
+            if (_bpb) _bpb.style.display = exercise === 'burpee' ? 'block' : 'none';
+
+            if (['squat', 'pushup', 'burpee', 'pullup', 'lunge'].includes(exercise)) {
+                generalStatsPanel.classList.remove('hidden');
+                const exerciseName = exercise.charAt(0).toUpperCase() + exercise.slice(1);
+                statsPanelTitle.innerHTML = `<span><i class="fas fa-chart-line"></i> ${exerciseName} Performance</span>`;
+                if (exercise === 'lunge') {
+                    totalRepsDiv.textContent    = '--';
+                    correctFramesDiv.textContent   = '--';
+                    incorrectFramesDiv.textContent = '--';
+                    accuracyDiv.textContent        = '--';
+                }
+            } else if (exercise === 'bicep') {
+                bicepStatsPanel.classList.remove('hidden');
+            } else if (exercise === 'plank') {
+                document.getElementById('plankStatsPanel').classList.remove('hidden');
+            }
+        }
+
+        // Exercise buttons setup
+        const exerciseBtns = document.querySelectorAll('.exercise-btn');
+        exerciseBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (selectedExercise === btn.dataset.exercise) return;
+                
+                exerciseBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                selectedExercise = btn.dataset.exercise;
+                
+                loadReferenceVideo(selectedExercise);
+                resetStats();
+                toggleStatsPanel(selectedExercise);
+                renderPBBadge(selectedExercise);
+            });
+        });
+
+        loadReferenceVideo('squat');
+        toggleStatsPanel('squat');
+        renderHistoryPanel();
+        renderPBBadge('squat');
+
+        function resetStats() {
+            correctFrames = 0;
+            incorrectFrames = 0;
+            currentPoseState = 'neutral';
+            
+            // Reset individual exercise counters
+            squatCounter.reset();
+            pushupCounter.reset();
+            // Reset burpee FSM
+            burpeeStage       = 'STANDING';
+            burpeeRepCount    = 0;
+            burpeeHipBaseline = null;
+            burpeePushUpUpTs  = null;
+            burpeePushUpHipY  = null;
+            updateBurpeeProgressBar();
+            pullupCounter.reset();
+            bicepLeftCounter.reset();
+            bicepRightCounter.reset();
+            lungeLeftCounter.reset();
+            lungeRightCounter.reset();
+
+            // Reset plank hold timer
+            plankState          = 'idle';
+            plankSegmentStart   = null;
+            plankAccumMs        = 0;
+            plankElapsedSeconds = 0;
+            plankQuality        = 'idle';
+            const _pqd = document.getElementById('plankQualityDisplay');
+            if (_pqd) { _pqd.textContent = '\u2014'; _pqd.className = ''; }
+            const _pht = document.getElementById('plankHoldTime');
+            if (_pht) _pht.textContent = '0s';
+            const _plh = document.getElementById('plankLongestHoldDisplay');
+            if (_plh) _plh.textContent = '0s';
+
+            updateStats();
+        }
+
+        function updateStats() {
+            // Persistence: detect a new completed rep and autosave
+            if (isRunning && currentSession) {
+                const liveReps = getLiveRepCount();
+                if (liveReps > prevRepCount) {
+                    prevRepCount = liveReps;
+                    onRepCompleted();
+                }
+            }
+
+            let totalFrames = correctFrames + incorrectFrames;
+            let acc = totalFrames > 0 ? Math.round((correctFrames / totalFrames) * 100) : 0;
+            let currentReps = 0;
+            let currentStage = 'ready';
+            
+            // Update the general Reps display and get the rep count/stage for the main title
+            switch(selectedExercise) {
+                case 'squat':
+                    currentReps = squatCounter.counter;
+                    currentStage = squatCounter.stage;
+                    totalRepsDiv.textContent = currentReps;
+                    break;
+                case 'pushup':
+                    currentReps = pushupCounter.counter;
+                    currentStage = pushupCounter.stage;
+                    totalRepsDiv.textContent = currentReps;
+                    break;
+                case 'lunge':
+                    currentReps = lungeLeftCounter.counter + lungeRightCounter.counter;
+                    currentStage = lungeLeftCounter.stage !== 'up' ? 'Left: ' + lungeLeftCounter.stage : 'Right: ' + lungeRightCounter.stage;
+                    // Lunge accuracy not tracked for simplicity
+                    correctFramesDiv.textContent = '--';
+                    incorrectFramesDiv.textContent = '--';
+                    accuracyDiv.textContent = '--';
+                    break;
+                case 'bicep':
+                    currentReps = bicepLeftCounter.counter + bicepRightCounter.counter;
+                    leftArmRepsDiv.textContent = bicepLeftCounter.counter;
+                    rightArmRepsDiv.textContent = bicepRightCounter.counter;
+                    
+                    // Bicep uses its own dedicated panel stats
+                    bicepCorrectFramesDiv.textContent = correctFrames;
+                    bicepIncorrectFramesDiv.textContent = incorrectFrames;
+                    bicepAccuracyDiv.textContent = acc + '%';
+                    break;
+                case 'burpee':
+                    currentReps  = burpeeRepCount;
+                    currentStage = burpeeStage;
+                    totalRepsDiv.textContent = currentReps;
+                    updateBurpeeProgressBar();
+                    break;
+                case 'pullup':
+                    currentReps = pullupCounter.counter;
+                    currentStage = pullupCounter.stage;
+                    totalRepsDiv.textContent = currentReps;
+                    break;
+                case 'plank': {
+                    const _secs = Math.floor(plankElapsedSeconds);
+                    const _pht  = document.getElementById('plankHoldTime');
+                    const _plh  = document.getElementById('plankLongestHoldDisplay');
+                    const _pqd  = document.getElementById('plankQualityDisplay');
+                    if (_pht) _pht.textContent = _secs + 's';
+                    if (_plh) _plh.textContent = _secs + 's';   // total hold = session best for this attempt
+                    if (_pqd) {
+                        if (plankQuality === 'good') {
+                            _pqd.className   = 'plank-q-good';
+                            _pqd.textContent = '\u25cf Good';
+                        } else if (plankQuality === 'sagging') {
+                            _pqd.className   = 'plank-q-sagging';
+                            _pqd.textContent = '\u25cf Hips Sagging';
+                        } else if (plankQuality === 'broken') {
+                            _pqd.className   = 'plank-q-broken';
+                            _pqd.textContent = '\u25cf Break';
+                        } else {
+                            _pqd.className   = '';
+                            _pqd.textContent = '\u2014';
+                        }
+                    }
+                    currentReps  = _secs;
+                    currentStage = plankState;
+                    break;
+                }
+                default:
+                    currentReps = 0;
+            }
+            
+            // Update general stats panel fields (used by Squat, Pushup, Burpee, Pullup)
+            if (['squat', 'pushup', 'burpee', 'pullup'].includes(selectedExercise)) {
+                correctFramesDiv.textContent = correctFrames;
+                incorrectFramesDiv.textContent = incorrectFrames;
+                accuracyDiv.textContent = acc + '%';
+            }
+
+            // Update the general Reps display in the feedback panel
+            if (selectedExercise === 'plank') {
+                const _s = Math.floor(plankElapsedSeconds);
+                exerciseRepsDisplay.textContent = plankState === 'holding'
+                    ? `Hold: ${_s}s`
+                    : plankState === 'paused'
+                        ? `Paused at ${_s}s`
+                        : 'Get into position';
+            } else if (selectedExercise === 'lunge' || selectedExercise === 'bicep') {
+                exerciseRepsDisplay.textContent = `Total: ${currentReps} Reps`;
+            } else {
+                exerciseRepsDisplay.textContent = `${currentReps} Reps | ${currentStage.toUpperCase()}`;
+            }
+        }
+
+        function updateStatus(message, type = '') {
+            statusDiv.innerHTML = `<i class="fas fa-rocket"></i> ${message}`;
+            statusDiv.className = `status ${type}`;
+        }
+
+        // Calculate angle between three points 
+        function calculateAngle(a, b, c) {
+            // Note: The JS implementation uses normalized keypoint coordinates from the detector
+            // The Python numpy logic is replaced here with Math.atan2
+            const radians = Math.atan2(c.y - b.y, c.x - c.x) - Math.atan2(a.y - b.y, a.x - a.x);
+            let angle = Math.abs(radians * 180.0 / Math.PI);
+            if (angle > 180.0) {
+                angle = 360 - angle;
+            }
+            return angle;
+        }
+
+        // --- EXERCISE CHECK FUNCTIONS ---
+
+        // Squat: Uses hip-knee-ankle angle 
+        function checkSquatForm(keypoints) {
+            const feedback = [];
+            let isCorrect = true;
+            
+            // Keypoint indices: Hip(11/12), Knee(13/14), Ankle(15/16)
+            const leftHip = keypoints[11];
+            const leftKnee = keypoints[13];
+            const leftAnkle = keypoints[15];
+            
+            if (leftKnee.score > 0.3 && leftHip.score > 0.3 && leftAnkle.score > 0.3) {
+                const kneeAngle = calculateAngle(leftHip, leftKnee, leftAnkle);
+                
+                // Update Rep Counter (UP=160, DOWN=90)
+                const { smoothAngle, stage } = squatCounter.update(kneeAngle, 160, 90);
+
+                // Form check
+                if (smoothAngle > 70 && smoothAngle < 110) {
+                    feedback.push({ text: '🔥 Perfect squat depth', type: 'good' });
+                } else if (stage === 'down' && smoothAngle > 110) {
+                    feedback.push({ text: '⚡ Go deeper for max gains!', type: 'bad' });
+                    isCorrect = false;
+                }
+                
+                // Back angle check (Shoulder-Hip-Knee, indices 5/11/13)
+                const backAngle = calculateAngle(keypoints[5], keypoints[11], keypoints[13]);
+                if (backAngle < 160 || backAngle > 200) {
+                     feedback.push({ text: '💪 Keep that chest proud!', type: 'bad' });
+                     isCorrect = false;
+                } else {
+                     feedback.push({ text: '🏆 Spine alignment on point', type: 'good' });
+                }
+
+                feedback.push({ text: `Knee: ${Math.round(smoothAngle)}° | ${stage.toUpperCase()}`, type: 'good' });
+
+            } else {
+                feedback.push({ text: '🎯 Step into the spotlight!', type: 'bad' });
+                isCorrect = false;
+            }
+            
+            // updateStats() is called inside updateFeedback
+            return { isCorrect, feedback };
+        }
+
+        // Pushup: Tracks elbow bend for reps, hip/body angle for form.
+        function checkPushupForm(keypoints) {
+            const feedback = [];
+            let isCorrect = true;
+
+            // ELBOW ANGLE (Shoulder-Elbow-Wrist: indices 5/7/9 or 6/8/10)
+            const shoulderL = keypoints[5]; const elbowL = keypoints[7]; const wristL = keypoints[9];
+            if (elbowL.score > 0.3 && shoulderL.score > 0.3 && wristL.score > 0.3) {
+                const elbowAngle = calculateAngle(shoulderL, elbowL, wristL);
+                
+                // Update Rep Counter: UP=170 (straight arm), DOWN=80 (bent arm)
+                const { smoothAngle, stage } = pushupCounter.update(elbowAngle, 170, 80);
+
+                if (stage === 'down' && smoothAngle > 110) {
+                    feedback.push({ text: '💥 Push your limits - go lower!', type: 'bad' });
+                    isCorrect = false;
+                } else if (stage === 'down') {
+                    feedback.push({ text: '🔥 Crushing that range of motion!', type: 'good' });
+                }
+
+                feedback.push({ text: `Elbow: ${Math.round(smoothAngle)}° | ${stage.toUpperCase()}`, type: 'good' });
+            }
+
+            // BODY STRAIGHTNESS (Shoulder-Hip-Ankle: indices 5/11/15)
+            // Checking body alignment (Plank position)
+            const bodyAngle = calculateAngle(keypoints[5], keypoints[11], keypoints[15]);
+            if (bodyAngle < 170 || bodyAngle > 190) {
+                feedback.push({ text: '⚡ Lock in that plank position!', type: 'bad' });
+                isCorrect = false;
+            } else {
+                 feedback.push({ text: '🏆 Body like a steel beam!', type: 'good' });
+            }
+
+            return { isCorrect, feedback };
+        }
+        
+        // Lunge check (for completeness - accuracy is not tracked for this exercise)
+        function checkLungeForm(keypoints) {
+            const feedback = [];
+            let isCorrect = true;
+            // LEFT LEG (Front Leg)
+            const hipL = keypoints[11]; const kneeL = keypoints[13]; const ankleL = keypoints[15];
+            if (kneeL.score > 0.3 && hipL.score > 0.3 && ankleL.score > 0.3) {
+                const angleLeft = calculateAngle(hipL, kneeL, ankleL);
+                const { smoothAngle: smoothL, stage: stageL } = lungeLeftCounter.update(angleLeft, 165, 85);
+                
+                if (smoothL > 80 && smoothL < 100) {
+                    feedback.push({ text: '🔥 Perfect 90-degree power!', type: 'good' });
+                } else if (stageL === 'down' && smoothL < 80) {
+                    feedback.push({ text: '⚡ Ease up - protect those knees!', type: 'bad' });
+                    isCorrect = false;
+                }
+            }
+            
+            // RIGHT LEG (Back Leg)
+            const hipR = keypoints[12]; const kneeR = keypoints[14]; const ankleR = keypoints[16];
+            if (kneeR.score > 0.3 && hipR.score > 0.3 && ankleR.score > 0.3) {
+                const angleRight = calculateAngle(hipR, kneeR, ankleR);
+                const { smoothAngle: smoothR, stage: stageR } = lungeRightCounter.update(angleRight, 165, 85);
+
+                if (smoothR > 80 && smoothR < 120) {
+                    feedback.push({ text: '💪 Back leg stability locked!', type: 'good' });
+                } else if (stageR === 'down' && smoothR > 120) {
+                    feedback.push({ text: '🎯 Drop that back knee lower!', type: 'bad' });
+                    isCorrect = false;
+                }
+            }
+            
+            if (!isCorrect) {
+                feedback.unshift({ text: '💥 Dial in that lunge form!', type: 'bad' });
+            } else {
+                feedback.unshift({ text: '🏆 Lunge game is STRONG!', type: 'good' });
+            }
+            updateStats();
+            return { isCorrect, feedback };
+        }
+
+        // Plank: hold timer with quality tracking (no RepCounter)
+        function checkPlankForm(keypoints) {
+            const feedback  = [];
+            const shoulderL = keypoints[5];
+            const hipL      = keypoints[11];
+            const kneeL     = keypoints[13];
+            const ankleL    = keypoints[15];
+
+            const visible = shoulderL.score > 0.3 && hipL.score > 0.3 &&
+                            kneeL.score   > 0.3 && ankleL.score  > 0.3;
+
+            if (!visible) {
+                // Pause timer when out of frame
+                if (plankState === 'holding') {
+                    plankAccumMs     += performance.now() - plankSegmentStart;
+                    plankSegmentStart = null;
+                }
+                plankState          = 'paused';
+                plankQuality        = 'broken';
+                plankElapsedSeconds = plankAccumMs / 1000;
+                feedback.push({ text: '🎯 Get in the frame, champion!', type: 'bad' });
+                feedback.push({ text: 'Re-engage to continue', type: 'bad' });
+                updateStats();
+                return { isCorrect: false, feedback };
+            }
+
+            // Knee angle (hip-knee-ankle): > 160° = legs straight
+            const kneeAngle    = calculateAngle(hipL, kneeL, ankleL);
+            const kneeStraight = kneeAngle > 160;
+
+            // Hip-shoulder level check in normalised coords.
+            // hipL.y - shoulderL.y > 0  means hip is lower in the image (sagging).
+            // Threshold 0.04 ≈ ±15–20 px at 480 p.
+            const hipDelta = hipL.y - shoulderL.y;
+            const hipLevel = Math.abs(hipDelta) < 0.04;
+
+            const goodForm = kneeStraight && hipLevel;
+
+            // --- Timer state machine ---
+            if (goodForm) {
+                if (plankState !== 'holding') {
+                    plankSegmentStart = performance.now();   // start / resume
+                }
+                plankState   = 'holding';
+                plankQuality = 'good';
+            } else {
+                if (plankState === 'holding') {
+                    plankAccumMs     += performance.now() - plankSegmentStart;
+                    plankSegmentStart = null;
+                }
+                plankState   = 'paused';
+                plankQuality = !hipLevel ? 'sagging' : 'broken';
+            }
+
+            // Live elapsed = accumulated + current open segment (if holding)
+            plankElapsedSeconds = plankState === 'holding'
+                ? (plankAccumMs + (performance.now() - plankSegmentStart)) / 1000
+                : plankAccumMs / 1000;
+
+            // --- Feedback ---
+            if (plankQuality === 'good') {
+                feedback.push({ text: `Hold: ${Math.floor(plankElapsedSeconds)}s — locked in!`, type: 'good' });
+                feedback.push({ text: `Knee: ${Math.round(kneeAngle)}\u00b0 — legs straight`, type: 'good' });
+            } else if (plankQuality === 'sagging') {
+                feedback.push({ text: hipDelta > 0 ? '⚡ Lift those hips — fight gravity!' : '💪 Lower those hips — find the line!', type: 'bad' });
+                feedback.push({ text: 'Re-engage to continue', type: 'bad' });
+            } else {
+                feedback.push({ text: '⚡ Lock in that plank position!', type: 'bad' });
+                feedback.push({ text: 'Re-engage to continue', type: 'bad' });
+            }
+
+            updateStats();
+            return { isCorrect: plankQuality === 'good', feedback };
+        }
+
+        // Bicep Curl check (for completeness)
+        function checkBicepCurlForm(keypoints) {
+            const feedback = [];
+            let isCorrect = true;
+            // LEFT ARM (Shoulder-Elbow-Wrist: indices 5/7/9)
+            const shoulderL = keypoints[5]; const elbowL = keypoints[7]; const wristL = keypoints[9];
+            if (elbowL.score > 0.3 && shoulderL.score > 0.3 && wristL.score > 0.3) {
+                const angleLeft = calculateAngle(shoulderL, elbowL, wristL);
+                // UP=165 (straight arm), DOWN=30 (fully curled)
+                const { smoothAngle, stage } = bicepLeftCounter.update(angleLeft, 165, 30);
+                
+                feedback.push({ text: `Left: ${Math.round(smoothAngle)}° | ${stage.toUpperCase()}`, type: 'good' });
+                if (smoothAngle > 100 && smoothAngle < 165 && stage === 'down') {
+                    feedback.push({ text: '💥 Squeeze harder - full contraction!', type: 'bad' });
+                    isCorrect = false;
+                }
+            } else {
+                 feedback.push({ text: '🎯 Show me that left arm power!', type: 'bad' });
+                 isCorrect = false;
+            }
+
+            // RIGHT ARM (Shoulder-Elbow-Wrist: indices 6/8/10)
+            const shoulderR = keypoints[6]; const elbowR = keypoints[8]; const wristR = keypoints[10];
+            if (elbowR.score > 0.3 && shoulderR.score > 0.3 && wristR.score > 0.3) {
+                const angleRight = calculateAngle(shoulderR, elbowR, wristR);
+                const { smoothAngle, stage } = bicepRightCounter.update(angleRight, 165, 30);
+                
+                feedback.push({ text: `Right: ${Math.round(smoothAngle)}° | ${stage.toUpperCase()}`, type: 'good' });
+                if (smoothAngle > 100 && smoothAngle < 165 && stage === 'down') {
+                    feedback.push({ text: '🔥 Max squeeze for max gains!', type: 'bad' });
+                    isCorrect = false;
+                }
+            } else {
+                 feedback.push({ text: '💪 Right arm in the spotlight!', type: 'bad' });
+                 isCorrect = false;
+            }
+            updateStats(); 
+            return { isCorrect, feedback };
+        }
+
+        // Renders the 6-step progress bar for the burpee FSM
+        function updateBurpeeProgressBar() {
+            const label = document.getElementById('burpeeStageLabel');
+            if (label) label.textContent = burpeeStage.replace(/_/g, ' ');
+            const stageIdx = BURPEE_STAGES.indexOf(burpeeStage);
+            BURPEE_STAGES.forEach((_, i) => {
+                const el = document.getElementById('bstep-' + i);
+                if (!el) return;
+                el.classList.remove('active', 'done');
+                if (i === stageIdx)   el.classList.add('active');
+                else if (i < stageIdx) el.classList.add('done');
+            });
+        }
+
+        // Burpee: Finite State Machine
+        // Stages: STANDING → SQUAT_DOWN → PLANK → PUSH_UP_DOWN → PUSH_UP_UP → JUMP_UP → STANDING
+        // One rep is counted on each STANDING re-entry.
+        function checkBurpeeForm(keypoints) {
+            const feedback  = [];
+            const shoulderL = keypoints[5];
+            const elbowL    = keypoints[7];
+            const wristL    = keypoints[9];
+            const hipL      = keypoints[11];
+            const kneeL     = keypoints[13];
+            const ankleL    = keypoints[15];
+
+            const visible = shoulderL.score > 0.3 && elbowL.score > 0.3 &&
+                            wristL.score   > 0.3 && hipL.score    > 0.3 &&
+                            kneeL.score    > 0.3 && ankleL.score  > 0.3;
+
+            if (!visible) {
+                feedback.push({ text: '🎯 Full body in frame for burpees!', type: 'bad' });
+                updateStats();
+                return { isCorrect: false, feedback };
+            }
+
+            const kneeAngle  = calculateAngle(hipL,      kneeL,  ankleL);
+            const elbowAngle = calculateAngle(shoulderL, elbowL, wristL);
+            // wrist-ankle Y proximity: 0.06 ≈ ±30 px at 480 p (normalised coords)
+            const wristNearAnkle = Math.abs(wristL.y - ankleL.y) < 0.06;
+
+            // Keep a slow-moving hip baseline while STANDING so noisy frames don't corrupt it
+            if (burpeeStage === 'STANDING') {
+                burpeeHipBaseline = burpeeHipBaseline === null
+                    ? hipL.y
+                    : hipL.y * 0.1 + burpeeHipBaseline * 0.9;
+            }
+
+            // ---- FSM transitions ----
+            switch (burpeeStage) {
+
+                case 'STANDING':
+                    // Drop into a squat: knee bends past 100°
+                    if (kneeAngle < 100) {
+                        burpeeStage = 'SQUAT_DOWN';
+                    }
+                    break;
+
+                case 'SQUAT_DOWN':
+                    // Kick legs back to plank: knees straight AND wrists ≈ ankle height
+                    if (kneeAngle > 160 && wristNearAnkle) {
+                        burpeeStage = 'PLANK';
+                    }
+                    break;
+
+                case 'PLANK':
+                    // Lower chest: elbow bends past 90°
+                    if (elbowAngle < 90) {
+                        burpeeStage = 'PUSH_UP_DOWN';
+                    }
+                    break;
+
+                case 'PUSH_UP_DOWN':
+                    // Push back up: elbow extends past 150°
+                    if (elbowAngle > 150) {
+                        burpeeStage      = 'PUSH_UP_UP';
+                        burpeePushUpUpTs = performance.now();
+                        burpeePushUpHipY = hipL.y;  // record plank-level hip position
+                    }
+                    break;
+
+                case 'PUSH_UP_UP': {
+                    // Jump: hip rises > 50 px (0.10 normalised) from plank level within 0.5 s
+                    const elapsed  = performance.now() - burpeePushUpUpTs;
+                    const hipRise  = burpeePushUpHipY - hipL.y;  // + = hip went up in image
+                    if (hipRise > 0.10 && elapsed < 500) {
+                        burpeeStage = 'JUMP_UP';
+                    } else if (elapsed >= 500) {
+                        // Window expired — reset window so they can still attempt the jump
+                        burpeePushUpUpTs = performance.now();
+                        burpeePushUpHipY = hipL.y;
+                    }
+                    break;
+                }
+
+                case 'JUMP_UP':
+                    // Land: hip Y returns to within 0.06 of standing baseline
+                    if (burpeeHipBaseline !== null &&
+                        Math.abs(hipL.y - burpeeHipBaseline) < 0.06) {
+                        burpeeStage = 'STANDING';
+                        burpeeRepCount++;
+                    }
+                    break;
+            }
+
+            // ---- Stage-specific feedback ----
+            const stageMessages = {
+                STANDING:      { text: '🏁 Standing — squat down!',                 type: 'good' },
+                SQUAT_DOWN:    { text: '⬇ Squat — kick legs back to plank!',        type: 'good' },
+                PLANK:         { text: '— Plank locked — lower your chest!',         type: 'good' },
+                PUSH_UP_DOWN:  { text: '⬇ Push-up down — push back up!',            type: 'good' },
+                PUSH_UP_UP:    { text: '⬆ Push-up up — explode into the jump!',     type: 'good' },
+                JUMP_UP:       { text: '🚀 In the air — stick the landing!',         type: 'good' }
+            };
+            feedback.push(stageMessages[burpeeStage]);
+            feedback.push({
+                text: `Knee: ${Math.round(kneeAngle)}\u00b0  |  Elbow: ${Math.round(elbowAngle)}\u00b0`,
+                type: 'good'
+            });
+
+            updateStats();
+            return { isCorrect: true, feedback };
+        }
+        
+        function checkPullupForm(keypoints) {
+            const feedback = [];
+            let isCorrect = true;
+            const shoulderL = keypoints[5]; const elbowL = keypoints[7]; const wristL = keypoints[9];
+            if (elbowL.score > 0.3 && shoulderL.score > 0.3 && wristL.score > 0.3) {
+                const elbowAngle = calculateAngle(shoulderL, elbowL, wristL);
+                
+                // Update Rep Counter: UP=170 (straight arm), DOWN=80 (pulled to chin level)
+                const { smoothAngle, stage } = pullupCounter.update(elbowAngle, 170, 80);
+
+                if (stage === 'down' && smoothAngle > 100) {
+                    feedback.push({ text: '💪 Pull higher - chin over bar!', type: 'bad' });
+                    isCorrect = false;
+                } else if (stage === 'up' && smoothAngle < 160) {
+                    feedback.push({ text: '⚡ Full extension for full gains!', type: 'bad' });
+                    isCorrect = false;
+                } else {
+                    feedback.push({ text: '🏆 Pull-up power unleashed!', type: 'good' });
+                }
+
+                feedback.push({ text: `Elbow: ${Math.round(smoothAngle)}° | ${stage.toUpperCase()}`, type: 'good' });
+            } else {
+                 feedback.push({ text: '🎯 Show those arms in action!', type: 'bad' });
+                 isCorrect = false;
+            }
+            updateStats();
+            return { isCorrect, feedback };
+        }
+
+        // Analyze pose based on selected exercise
+        function analyzePose(keypoints) {
+            switch(selectedExercise) {
+                case 'squat': return checkSquatForm(keypoints);
+                case 'plank': return checkPlankForm(keypoints);
+                case 'pushup': return checkPushupForm(keypoints);
+                case 'lunge': return checkLungeForm(keypoints);
+                case 'bicep': return checkBicepCurlForm(keypoints);
+                case 'burpee': return checkBurpeeForm(keypoints);
+                case 'pullup': return checkPullupForm(keypoints);
+                default: return { isCorrect: false, feedback: [] };
+            }
+        }
+
+        // Update UI with feedback and track accuracy frames
+        function updateFeedback(isCorrect, feedback) {
+            poseFeedback.style.display = 'block';
+            
+            // Only Squat, Pushup, Bicep, Burpee, Pullup track frame-based accuracy
+            const trackAccuracy = ['squat', 'pushup', 'bicep', 'burpee', 'pullup'].includes(selectedExercise);
+            
+            if (isCorrect) {
+                poseFeedback.innerHTML = `<i class="fas fa-fire"></i> ${getRandomMessage('correct')}`;
+                poseFeedback.className = 'pose-feedback correct';
+                
+                if (trackAccuracy && currentPoseState !== 'correct') {
+                    // Start counting correct frames
+                    correctFrames++;
+                    updateStats();
+                }
+                currentPoseState = 'correct';
+
+            } else {
+                poseFeedback.innerHTML = `<i class="fas fa-target"></i> ${getRandomMessage('incorrect')}`;
+                poseFeedback.className = 'pose-feedback incorrect';
+                
+                if (trackAccuracy && currentPoseState === 'correct') {
+                    // Transition from correct to incorrect form
+                    incorrectFrames++;
+                    updateStats();
+                } else if (trackAccuracy && currentPoseState !== 'incorrect') {
+                     // Initial bad form/transition from neutral
+                     incorrectFrames++;
+                     updateStats();
+                }
+                currentPoseState = 'incorrect';
+            }
+            
+            // If the user is out of frame, don't count it as a correct/incorrect frame
+            if (feedback.some(f => f.text.includes('Get in the frame') || f.text.includes('spotlight') || f.text.includes('not visible'))) {
+                 currentPoseState = 'neutral';
+            }
+
+            feedbackList.innerHTML = feedback.map(item => 
+                `<div class="feedback-item ${item.type}">${item.text}</div>`
+            ).join('');
+        }
+        
+        // --- Boilerplate functions (Webcam, Drawing, Model Loading) ---
+
+        function updateHandIndicators(keypoints) {
+            const leftWrist = keypoints[9];
+            const rightWrist = keypoints[10];
+            if (leftWrist.score > 0.3) {
+                leftHandIndicator.classList.add('detected');
+                leftHandIndicator.innerHTML = '<i class="fas fa-check"></i> Left Locked';
+            } else {
+                leftHandIndicator.classList.remove('detected');
+                leftHandIndicator.innerHTML = '<i class="fas fa-hand-paper"></i> Left Hand';
+            }
+            if (rightWrist.score > 0.3) {
+                rightHandIndicator.classList.add('detected');
+                rightHandIndicator.innerHTML = '<i class="fas fa-check"></i> Right Locked';
+            } else {
+                rightHandIndicator.classList.remove('detected');
+                rightHandIndicator.innerHTML = '<i class="fas fa-hand-paper"></i> Right Hand';
+            }
+        }
+
+        const adjacentPairs = [
+            [5, 6], [5, 7], [7, 9], [6, 8], [8, 10],
+            [5, 11], [6, 12], [11, 12],
+            [11, 13], [13, 15], [12, 14], [14, 16]
+        ];
+
+        function drawSkeleton(keypoints, isCorrect) {
+            const color = isCorrect ? '#00d084' : '#ff6900';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 15;
+
+            adjacentPairs.forEach(([i, j]) => {
+                const kp1 = keypoints[i];
+                const kp2 = keypoints[j];
+
+                if (kp1.score > 0.3 && kp2.score > 0.3) {
+                    ctx.beginPath();
+                    ctx.moveTo(kp1.x, kp1.y);
+                    ctx.lineTo(kp2.x, kp2.y);
+                    ctx.stroke();
+                }
+            });
+            
+            ctx.shadowBlur = 0;
+        }
+
+        function drawKeypoints(keypoints, isCorrect) {
+            const color = isCorrect ? '#00d084' : '#ff6900';
+            keypoints.forEach((keypoint, index) => {
+                if (keypoint.score > 0.3) {
+                    ctx.beginPath();
+                    ctx.arc(keypoint.x, keypoint.y, 12, 0, 2 * Math.PI);
+                    ctx.fillStyle = color;
+                    ctx.shadowColor = color;
+                    ctx.shadowBlur = 20;
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 4;
+                    ctx.shadowBlur = 0;
+                    ctx.stroke();
+                }
+            });
+        }
+
+        async function loadModels() {
+            try {
+                updateStatus('Loading AI models... <div class="loading-spinner"></div>', 'loading');
+                await tf.ready();
+                
+                const detectorConfig = {
+                    modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING
+                };
+                poseDetector = await poseDetection.createDetector(
+                    poseDetection.SupportedModels.MoveNet, 
+                    detectorConfig
+                );
+
+                updateStatus('AI loaded! Ready to dominate your workout!', 'ready');
+                return true;
+            } catch (error) {
+                updateStatus('Error loading AI: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        async function startWebcam() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: { ideal: 640 }, height: { ideal: 480 } },
+                    audio: false
+                });
+                video.srcObject = stream;
+                
+                video.onloadedmetadata = () => {
+                    canvas.width = video.videoWidth;
+                    canvas.height = video.videoHeight;
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+                    isRunning = true;
+                    startSession();
+                    updateStatus('Training mode activated! Show me what you got!', 'ready');
+                    detectFrame();
+                };
+            } catch (error) {
+                updateStatus('Camera access needed to unleash your potential!', 'error');
+            }
+        }
+
+        function stopWebcam() {
+            isRunning = false;
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            startBtn.disabled = false;
+            stopBtn.disabled = true;
+            poseFeedback.style.display = 'none';
+            leftHandIndicator.classList.remove('detected');
+            leftHandIndicator.innerHTML = '<i class="fas fa-hand-paper"></i> Left Hand';
+            rightHandIndicator.classList.remove('detected');
+            rightHandIndicator.innerHTML = '<i class="fas fa-hand-paper"></i> Right Hand';
+            updateStatus('Session complete! Ready for round two?', '');
+            finalizeSession();
+            resetStats();
+        }
+
+        async function detectFrame() {
+            if (!isRunning) return;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            try {
+                const poses = await poseDetector.estimatePoses(video);
+                
+                if (poses && poses.length > 0) {
+                    // Use normalized keypoints for angle calculation, denormalize for drawing
+                    const keypoints = poses[0].keypoints.map(kp => ({
+                        x: kp.x / video.videoWidth,
+                        y: kp.y / video.videoHeight,
+                        score: kp.score
+                    }));
+                    
+                    // Denormalize keypoints for drawing and indicators
+                    const drawKeypointsArray = keypoints.map(kp => ({
+                        ...kp, 
+                        x: kp.x * canvas.width, 
+                        y: kp.y * canvas.height
+                    }));
+
+                    updateHandIndicators(drawKeypointsArray);
+                    
+                    const { isCorrect, feedback } = analyzePose(keypoints);
+                    
+                    drawSkeleton(drawKeypointsArray, isCorrect);
+                    drawKeypoints(drawKeypointsArray, isCorrect);
+                    
+                    updateFeedback(isCorrect, feedback);
+                } else {
+                    poseFeedback.style.display = 'block';
+                    poseFeedback.innerHTML = '<i class="fas fa-user"></i> Step Into Greatness';
+                    poseFeedback.className = 'pose-feedback neutral';
+                    feedbackList.innerHTML = '<div class="feedback-item"><i class="fas fa-search"></i> Scanning for champion...</div>';
+                    // Reset pose state when out of frame
+                    currentPoseState = 'neutral';
+                }
+            } catch (error) {
+                console.error('Detection error:', error);
+            }
+
+            requestAnimationFrame(detectFrame);
+        }
+
+        // ===== SESSION PERSISTENCE LAYER =====
+
+        const STORAGE_KEY_SESSIONS = 'fitform_sessions';
+        const STORAGE_KEY_PBS      = 'fitform_pbs';
+        const MAX_SESSIONS = 50;
+
+        const StorageManager = {
+            getSessions() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEY_SESSIONS) || '[]'); }
+                catch { return []; }
+            },
+            saveSessions(sessions) {
+                try { localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(sessions)); }
+                catch (e) { console.warn('FitForm: localStorage write failed', e); }
+            },
+            getPBs() {
+                try { return JSON.parse(localStorage.getItem(STORAGE_KEY_PBS) || '{}'); }
+                catch { return {}; }
+            },
+            savePBs(pbs) {
+                try { localStorage.setItem(STORAGE_KEY_PBS, JSON.stringify(pbs)); }
+                catch (e) { console.warn('FitForm: localStorage write failed', e); }
+            },
+            clearAll() {
+                localStorage.removeItem(STORAGE_KEY_SESSIONS);
+                localStorage.removeItem(STORAGE_KEY_PBS);
+            }
+        };
+
+        // Active session state
+        let currentSession = null;
+        let prevRepCount   = 0;
+
+        function getTodayStr() {
+            return new Date().toISOString().slice(0, 10);
+        }
+
+        function formatTimestamp(ts) {
+            const d    = new Date(ts);
+            const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const date = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+            return `${date}, ${time}`;
+        }
+
+        function getExerciseLabel(exercise) {
+            const labels = {
+                squat: 'Squat', pushup: 'Push-up', lunge: 'Lunge',
+                plank: 'Plank', bicep: 'Bicep Curl', burpee: 'Burpees', pullup: 'Pull-ups'
+            };
+            return labels[exercise] || exercise;
+        }
+
+        function getLiveRepCount() {
+            switch (selectedExercise) {
+                case 'squat':  return squatCounter.counter;
+                case 'pushup': return pushupCounter.counter;
+                case 'lunge':  return lungeLeftCounter.counter + lungeRightCounter.counter;
+                case 'bicep':  return bicepLeftCounter.counter + bicepRightCounter.counter;
+                case 'burpee': return burpeeRepCount;
+                case 'pullup': return pullupCounter.counter;
+                case 'plank':  return Math.round(plankElapsedSeconds);
+                default:       return 0;
+            }
+        }
+
+        function getLiveAccuracy() {
+            const total = correctFrames + incorrectFrames;
+            return total > 0 ? Math.round((correctFrames / total) * 100) : null;
+        }
+
+        // ----- Session lifecycle -----
+
+        function startSession() {
+            currentSession = {
+                id:        Date.now().toString(),
+                exercise:  selectedExercise,
+                reps:      0,
+                accuracy:  null,
+                timestamp: Date.now(),
+                date:      getTodayStr()
+            };
+            prevRepCount = 0;
+        }
+
+        function saveCurrentSession() {
+            if (!currentSession) return;
+            currentSession.reps     = getLiveRepCount();
+            currentSession.accuracy = getLiveAccuracy();
+
+            const sessions = StorageManager.getSessions();
+            const idx = sessions.findIndex(s => s.id === currentSession.id);
+            if (idx >= 0) {
+                sessions[idx] = { ...currentSession };
+            } else {
+                sessions.push({ ...currentSession });
+            }
+            if (sessions.length > MAX_SESSIONS) sessions.splice(0, sessions.length - MAX_SESSIONS);
+            StorageManager.saveSessions(sessions);
+            updatePersonalBests(currentSession);
+        }
+
+        function updatePersonalBests(session) {
+            const pbs = StorageManager.getPBs();
+            const ex  = session.exercise;
+            if (!pbs[ex]) pbs[ex] = { maxReps: 0, bestAccuracy: null, date: null };
+
+            let changed = false;
+            if (session.reps > pbs[ex].maxReps) {
+                pbs[ex].maxReps = session.reps;
+                pbs[ex].date    = session.date;
+                changed = true;
+            }
+            if (session.accuracy !== null &&
+                (pbs[ex].bestAccuracy === null || session.accuracy > pbs[ex].bestAccuracy)) {
+                pbs[ex].bestAccuracy = session.accuracy;
+                if (!changed) pbs[ex].date = session.date;
+                changed = true;
+            }
+            if (changed) StorageManager.savePBs(pbs);
+        }
+
+        function finalizeSession() {
+            if (!currentSession) return;
+            saveCurrentSession();
+            currentSession = null;
+            renderHistoryPanel();
+            renderPBBadge(selectedExercise);
+        }
+
+        // Called from the rep-detection hook in updateStats()
+        function onRepCompleted() {
+            saveCurrentSession();
+            renderHistoryPanel();
+            renderPBBadge(selectedExercise);
+        }
+
+        // ----- UI: PB Badge -----
+
+        function renderPBBadge(exercise) {
+            const badge = document.getElementById('pbBadge');
+            if (!badge) return;
+            const pbs   = StorageManager.getPBs();
+            const pb    = pbs[exercise];
+            const today = getTodayStr();
+
+            if (!pb || pb.maxReps === 0) {
+                badge.classList.remove('visible');
+                return;
+            }
+
+            const isTodayPB  = pb.date === today;
+            const label      = isTodayPB ? "Today's PB" : `All-Time PB (${pb.date})`;
+            const valueLabel = exercise === 'plank'
+                ? `${pb.maxReps}s hold`
+                : `${pb.maxReps} reps`;
+            const accPart    = (exercise !== 'plank' && pb.bestAccuracy !== null)
+                ? ` &middot; <strong>${pb.bestAccuracy}%</strong> accuracy`
+                : '';
+
+            badge.innerHTML = `&#127942; ${label}: <strong>${valueLabel}</strong>${accPart}`;
+            badge.classList.add('visible');
+        }
+
+        // ----- UI: History Panel -----
+
+        function renderHistoryPanel() {
+            const list = document.getElementById('historyList');
+            if (!list) return;
+
+            const sessions = StorageManager.getSessions();
+            const recent   = sessions.slice(-5).reverse();   // last 5, newest first
+
+            if (recent.length === 0) {
+                list.innerHTML = '<div class="history-empty"><i class="fas fa-dumbbell"></i><br>No sessions yet. Start training!</div>';
+                return;
+            }
+
+            const pbs = StorageManager.getPBs();
+            list.innerHTML = `<div class="history-grid">${
+                recent.map(s => {
+                    const pb        = pbs[s.exercise];
+                    const isRepPB   = pb && s.reps > 0 && s.reps === pb.maxReps;
+                    const pbTag     = isRepPB ? '<span class="history-pb-tag">PB</span>' : '';
+                    const isPlank   = s.exercise === 'plank';
+                    const repsLabel = isPlank ? 'Hold' : 'Reps';
+                    const repsText  = isPlank ? `${s.reps}s` : `${s.reps}`;
+                    const accText   = s.accuracy !== null ? `${s.accuracy}%` : '&#8212;';
+
+                    return `<div class="history-item">
+                        <div class="history-item-header">
+                            <span class="history-exercise-name">${getExerciseLabel(s.exercise)}${pbTag}</span>
+                            <span class="history-timestamp">${formatTimestamp(s.timestamp)}</span>
+                        </div>
+                        <div class="history-stats">
+                            <div>
+                                <span class="history-stat-label">${repsLabel}</span>
+                                <span class="history-stat-value">${repsText}</span>
+                            </div>
+                            <div>
+                                <span class="history-stat-label">Accuracy</span>
+                                <span class="history-stat-value">${accText}</span>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('')
+            }</div>`;
+        }
+
+        function toggleHistoryPanel() {
+            document.getElementById('historyBody').classList.toggle('open');
+            document.getElementById('historyChevron').classList.toggle('open');
+        }
+
+        function clearHistory() {
+            if (!confirm('Delete all session history and personal bests? This cannot be undone.')) return;
+            StorageManager.clearAll();
+            renderHistoryPanel();
+            renderPBBadge(selectedExercise);
+        }
+
+        // ===== END PERSISTENCE LAYER =====
+
+        startBtn.addEventListener('click', async () => {
+            if (!poseDetector) {
+                const loaded = await loadModels();
+                if (!loaded) return;
+            }
+            startWebcam();
+        });
+
+        stopBtn.addEventListener('click', stopWebcam);
+
+        loadModels();
+    </script>
+</body>
+</html>
